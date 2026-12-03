@@ -73,7 +73,7 @@ body{margin:0;background:#F7F8FA;color:var(--ink);font-family:'Mukta','Mukta Vaa
 <div class="top">
 <a class="back" href="family.html" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
 <img id="svcImg" src="icon-192.png" alt="" width="54" height="54">
-<div><h1 id="svcName">Find carers</h1><p id="count">Loading…</p><label class="area" id="areaBox" hidden><span id="areaLbl">Area</span><b id="areaVal">7 km</b><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select id="area" aria-label="Area"><option value="3">3 km</option><option value="5">5 km</option><option value="7">7 km</option><option value="10">10 km</option><option value="15">15 km</option><option value="25">25 km</option><option value="0">All</option></select></label></div>
+<div><h1 id="svcName">Find carers</h1><p id="count">Loading…</p><label class="area" id="areaBox" hidden><span id="areaLbl">Area</span><b id="areaVal">3 km</b><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select id="area" aria-label="Area"><option value="3">3 km</option><option value="5">5 km</option><option value="7">7 km</option><option value="10">10 km</option><option value="15">15 km</option><option value="25">25 km</option><option value="0">All</option></select></label></div>
 </div>
 
 <div class="flt" id="flt">
@@ -107,7 +107,7 @@ var SVC={toddler:['Toddler care','toddler.webp','toddler.html','#D35400','#FFF3E
  physio:['Physiotherapy at home','physio.webp','physio.html','#B7791F','#FFF8E1','#F3D98E']};
 var UNIT={hour:'per hour',day:'per day',month:'per month',visit:'per visit'};
 var DAILY_LIMIT=10,AREAS=[3,5,7,10,15,25];
-var AREA=7; /* every visit starts at 7 km; the family widens it only when they want */
+var AREA=3; /* every visit starts at the smallest area, 3 km; the family widens it only when they want */
 try{localStorage.removeItem('luc_area');}catch(e){}
 function $(id){return document.getElementById(id);}
 function T(x){return LUC.T(x);}
