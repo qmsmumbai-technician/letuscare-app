@@ -107,7 +107,8 @@ var SVC={toddler:['Toddler care','toddler.webp','toddler.html','#D35400','#FFF3E
  physio:['Physiotherapy at home','physio.webp','physio.html','#B7791F','#FFF8E1','#F3D98E']};
 var UNIT={hour:'per hour',day:'per day',month:'per month',visit:'per visit'};
 var DAILY_LIMIT=10,AREAS=[3,5,7,10,15,25];
-var AREA=7;try{var sa=+localStorage.getItem('luc_area');if(sa===0||AREAS.indexOf(sa)>-1)AREA=sa;}catch(e){}
+var AREA=7; /* every visit starts at 7 km; the family widens it only when they want */
+try{localStorage.removeItem('luc_area');}catch(e){}
 function $(id){return document.getElementById(id);}
 function T(x){return LUC.T(x);}
 function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -168,7 +169,7 @@ function nextArea(far){
   for(var i=0;i<big.length;i++){var n=far.filter(function(d){return d.km<=big[i];}).length;if(n)return {a:big[i],label:big[i]+' km',n:n};}
   return {a:0,label:T('All'),n:far.length};
 }
-function setArea(a){AREA=a;try{localStorage.setItem('luc_area',String(a));}catch(e){}render();window.scrollTo({top:0,behavior:'smooth'});}
+function setArea(a){AREA=a;render();window.scrollTo({top:0,behavior:'smooth'});}
 $('area').addEventListener('change',function(){setArea(+this.value);});
 var COLS=['#E9A47A','#7FA6E3','#E58FB2','#7DC49A','#B79AE0','#E3B65C'];
 function card(d,i){
