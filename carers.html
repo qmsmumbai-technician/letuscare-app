@@ -59,8 +59,9 @@ body{margin:0;background:#F7F8FA;color:var(--ink);font-family:'Mukta','Mukta Vaa
 .ad .btA a.w{background:#fff;color:#2A2F45}
 .ad small{font-size:11px;line-height:1.25;color:#C9CCE0}
 .msg.far{border-style:solid;background:var(--t-soft);color:var(--ink)}.msg b{display:block}
-.area{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--t-line);background:var(--t-soft);color:var(--t);font:inherit;font-weight:700;font-size:14px;cursor:pointer}
-.area select{all:unset;cursor:pointer;font-weight:800}
+.area{position:relative;display:inline-flex;align-items:center;gap:7px;margin-top:8px;padding:8px 14px;border-radius:999px;background:#FFF4D6;color:#8A5A00;font-weight:700;font-size:14.5px;cursor:pointer;box-shadow:0 1px 0 #F1DFA8 inset}
+.area b{font-size:17px;color:#6E4700}
+.area select{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:16px}
 .msg .acts{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .msg .acts button{padding:13px;border-radius:14px;border:0;background:var(--t);color:#fff;font:inherit;font-weight:700;font-size:15.5px;cursor:pointer}
 .msg .acts button.l{background:#fff;color:var(--t);border:2px solid var(--t)}
@@ -72,7 +73,7 @@ body{margin:0;background:#F7F8FA;color:var(--ink);font-family:'Mukta','Mukta Vaa
 <div class="top">
 <a class="back" href="family.html" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
 <img id="svcImg" src="icon-192.png" alt="" width="54" height="54">
-<div><h1 id="svcName">Find carers</h1><p id="count">Loading…</p><label class="area" id="areaBox" hidden><span id="areaLbl">Area</span><select id="area" aria-label="Area"><option value="3">3 km</option><option value="5">5 km</option><option value="7">7 km</option><option value="10">10 km</option><option value="15">15 km</option><option value="25">25 km</option><option value="0">All</option></select> ⌄</label></div>
+<div><h1 id="svcName">Find carers</h1><p id="count">Loading…</p><label class="area" id="areaBox" hidden><span id="areaLbl">Area</span><b id="areaVal">7 km</b><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select id="area" aria-label="Area"><option value="3">3 km</option><option value="5">5 km</option><option value="7">7 km</option><option value="10">10 km</option><option value="15">15 km</option><option value="25">25 km</option><option value="0">All</option></select></label></div>
 </div>
 
 <div class="flt" id="flt">
@@ -139,7 +140,7 @@ function render(){
   });
   list.sort(function(a,b){if(a.km!=null&&b.km!=null)return a.km-b.km;var x=a.numberVerified?0:1,y=b.numberVerified?0:1;return x-y;});
   /* families see carers inside their chosen area (default 7 km); a button offers a bigger area when needed */
-  $('areaBox').hidden=!HERE;$('area').value=String(AREA);$('areaLbl').textContent=T('Area');
+  $('areaBox').hidden=!HERE;$('area').value=String(AREA);$('areaLbl').textContent=T('Search area');$('areaVal').textContent=AREA?AREA+' km':T('All');
   var far=[];
   if(HERE&&AREA){far=list.filter(function(d){return d.km!=null&&d.km>AREA;});list=list.filter(function(d){return d.km==null||d.km<=AREA;});}
   list=list.slice(0,40);
