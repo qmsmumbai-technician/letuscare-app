@@ -59,6 +59,11 @@ body{margin:0;background:#F7F8FA;color:var(--ink);font-family:'Mukta','Mukta Vaa
 .ad .btA a.w{background:#fff;color:#2A2F45}
 .ad small{font-size:11px;line-height:1.25;color:#C9CCE0}
 .msg.far{border-style:solid;background:var(--t-soft);color:var(--ink)}.msg b{display:block}
+.area{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--t-line);background:var(--t-soft);color:var(--t);font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.area select{all:unset;cursor:pointer;font-weight:800}
+.msg .acts{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.msg .acts button{padding:13px;border-radius:14px;border:0;background:var(--t);color:#fff;font:inherit;font-weight:700;font-size:15.5px;cursor:pointer}
+.msg .acts button.l{background:#fff;color:var(--t);border:2px solid var(--t)}
 .more{display:block;width:100%;padding:14px;border-radius:16px;border:2px solid var(--t);background:#fff;color:var(--t);font:inherit;font-weight:700;font-size:15.5px;cursor:pointer}
 </style>
 </head>
@@ -67,7 +72,7 @@ body{margin:0;background:#F7F8FA;color:var(--ink);font-family:'Mukta','Mukta Vaa
 <div class="top">
 <a class="back" href="family.html" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
 <img id="svcImg" src="icon-192.png" alt="" width="54" height="54">
-<div><h1 id="svcName">Find carers</h1><p id="count">Loading…</p></div>
+<div><h1 id="svcName">Find carers</h1><p id="count">Loading…</p><label class="area" id="areaBox" hidden><span id="areaLbl">Area</span><select id="area" aria-label="Area"><option value="3">3 km</option><option value="5">5 km</option><option value="7">7 km</option><option value="10">10 km</option><option value="15">15 km</option><option value="25">25 km</option><option value="0">All</option></select> ⌄</label></div>
 </div>
 
 <div class="flt" id="flt">
@@ -100,7 +105,8 @@ var SVC={toddler:['Toddler care','toddler.webp','toddler.html','#D35400','#FFF3E
  special:['Special needs care','special.webp','special.html','#6A1B9A','#F4EDFA','#DCC6EE'],
  physio:['Physiotherapy at home','physio.webp','physio.html','#B7791F','#FFF8E1','#F3D98E']};
 var UNIT={hour:'per hour',day:'per day',month:'per month',visit:'per visit'};
-var DAILY_LIMIT=10,NEAR_KM=7;
+var DAILY_LIMIT=10,AREAS=[3,5,7,10,15,25];
+var AREA=7;try{var sa=+localStorage.getItem('luc_area');if(sa===0||AREAS.indexOf(sa)>-1)AREA=sa;}catch(e){}
 function $(id){return document.getElementById(id);}
 function T(x){return LUC.T(x);}
 function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -132,23 +138,37 @@ function render(){
     return true;
   });
   list.sort(function(a,b){if(a.km!=null&&b.km!=null)return a.km-b.km;var x=a.numberVerified?0:1,y=b.numberVerified?0:1;return x-y;});
-  /* families see carers within 7 km; carers further away only if none are near, or if the family asks */
+  /* families see carers inside their chosen area (default 7 km); a button offers a bigger area when needed */
+  $('areaBox').hidden=!HERE;$('area').value=String(AREA);$('areaLbl').textContent=T('Area');
   var far=[];
-  if(HERE){far=list.filter(function(d){return d.km!=null&&d.km>NEAR_KM;});list=list.filter(function(d){return d.km==null||d.km<=NEAR_KM;});}
-  var onlyFar=!list.length&&far.length>0;
-  if(onlyFar){list=far.slice(0,20);far=[];}
+  if(HERE&&AREA){far=list.filter(function(d){return d.km!=null&&d.km>AREA;});list=list.filter(function(d){return d.km==null||d.km<=AREA;});}
   list=list.slice(0,40);
-  $('count').textContent=list.length?(list.length+' '+T(list.length===1?'carer':'carers')+(HERE&&!onlyFar?' · '+T('within 7 km'):'')+(HERE?' · '+T('nearest first'):'')):T('No carers found');
-  if(!list.length){$('list').innerHTML='<p class="msg"><b>'+esc(T('No carers here yet'))+'</b>'+esc(T('Carers are registering now. Please check again in a few days, or remove a filter.'))+'</p>'+adHtml(0)+adHtml(1);return;}
+  var nx=nextArea(far);
+  $('count').textContent=list.length?(list.length+' '+T(list.length===1?'carer':'carers')+(HERE&&AREA?' · '+T('within')+' '+AREA+' km':'')+(HERE?' · '+T('nearest first'):'')):T('No carers found');
+  var filt=Object.keys(F).some(function(k){return F[k];});
+  if(!list.length){
+    var h;
+    if(nx)h='<p class="msg far"><b>'+esc(T('No carer within')+' '+AREA+' km')+'</b>'+esc(T('There are carers a little further away.'))+'<span class="acts"><button type="button" data-area="'+nx.a+'">'+esc(T('Increase area to')+' '+nx.label+' ('+nx.n+' '+T(nx.n===1?'carer':'carers')+')')+'</button>'+(filt?'<button type="button" class="l" data-clear="1">'+esc(T('Remove filters'))+'</button>':'')+'</span></p>';
+    else h='<p class="msg"><b>'+esc(T('No carers here yet'))+'</b>'+esc(T('Carers are registering now. Please check again in a few days, or remove a filter.'))+(filt?'<span class="acts"><button type="button" data-clear="1">'+esc(T('Remove filters'))+'</button></span>':'')+'</p>';
+    $('list').innerHTML=h+adHtml(0)+adHtml(1);return;
+  }
   var cards=list.map(card);
-  if(onlyFar)cards.unshift('<p class="msg far"><b>'+esc(T('No carer within 7 km yet'))+'</b>'+esc(T('Nearest carers further away:'))+'</p>');
   /* supplier ads: first after the 3rd carer, second after the 8th (or at the end) */
   var a0=adHtml(0),a1=adHtml(1);
   if(a0)cards.splice(Math.min(3,cards.length),0,a0);
   if(a1)cards.splice(Math.min(9,cards.length),0,a1);
-  if(far.length)cards.push(F.far?'<p class="msg far"><b>'+esc(T('Carers further away (more than 7 km)'))+'</b></p>'+far.slice(0,20).map(card).join(''):'<button type="button" class="more" id="moreBtn">'+esc(T('Show carers further away'))+' ('+far.length+')</button>');
+  if(nx)cards.push('<button type="button" class="more" data-area="'+nx.a+'">'+esc(T('Increase area to')+' '+nx.label+' (+'+nx.n+' '+T(nx.n===1?'carer':'carers')+')')+'</button>');
   $('list').innerHTML=cards.join('');
 }
+/* smallest bigger area that has at least one more carer */
+function nextArea(far){
+  if(!far.length)return null;
+  var big=AREAS.filter(function(a){return a>AREA;});
+  for(var i=0;i<big.length;i++){var n=far.filter(function(d){return d.km<=big[i];}).length;if(n)return {a:big[i],label:big[i]+' km',n:n};}
+  return {a:0,label:T('All'),n:far.length};
+}
+function setArea(a){AREA=a;try{localStorage.setItem('luc_area',String(a));}catch(e){}render();window.scrollTo({top:0,behavior:'smooth'});}
+$('area').addEventListener('change',function(){setArea(+this.value);});
 var COLS=['#E9A47A','#7FA6E3','#E58FB2','#7DC49A','#B79AE0','#E3B65C'];
 function card(d,i){
     var ver=!!d.numberVerified;
@@ -176,7 +196,8 @@ function adHtml(i){
 }
 
 $('list').addEventListener('click',function(e){
-  if(e.target.closest('#moreBtn')){F.far=true;render();return;}
+  var ab=e.target.closest('[data-area]');if(ab){setArea(+ab.dataset.area);return;}
+  if(e.target.closest('[data-clear]')){F={};document.querySelectorAll('#flt button').forEach(function(b){b.classList.remove('on');});render();return;}
   var a=e.target.closest('a[data-act]');if(!a)return;e.preventDefault();
   if(a.dataset.ad!=null){var ad=ADS[+a.dataset.ad];if(!ad)return;
     if(a.dataset.act==='call'){location.href='tel:+91'+ad.phone;return;}
