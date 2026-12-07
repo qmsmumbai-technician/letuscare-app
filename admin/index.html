@@ -42,6 +42,16 @@ textarea{width:100%;min-height:64px;border-radius:12px;border:1.5px solid var(--
 .ck{display:flex;flex-wrap:wrap;gap:6px}.ck input{width:18px;height:18px;flex-shrink:0;margin:0}.ck label{white-space:nowrap;display:flex;align-items:center;gap:5px;border:1.5px solid var(--line);border-radius:99px;padding:6px 10px;font-size:13.5px;background:#fff}
 .adp{display:flex;align-items:center;gap:10px}.adp .pv{width:72px;height:72px;border-radius:12px;background:#F1F2F5;display:flex;align-items:center;justify-content:center;color:#888;font-size:12px;overflow:hidden;flex-shrink:0}.adp .pv img{width:100%;height:100%;object-fit:cover}
 .t-r{background:#E3F4E9;color:#14693A}.t-s{background:#DCEBFF;color:#0B3F8F}.t-x{background:#F1F2F5;color:#555}
+.t-ag{background:#EDE7F6;color:#4A2A8A}.t-m{background:#FFF7D6;color:#7A5B00}
+details.box>summary{cursor:pointer;font-weight:700;font-size:15.5px;list-style:none}details.box>summary::before{content:'▶ ';font-size:12px}details.box[open]>summary::before{content:'▼ '}
+.bulk{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bulk button{height:42px;border-radius:12px;border:0;font-weight:700;font-size:14px;color:#fff;cursor:pointer;font-family:inherit}
+.bulk button:disabled{opacity:.45;cursor:default}
+.b-v{background:#2E8B57}.b-rv{background:#D9A066}.b-h{background:#D9A066}.b-s{background:#7C8799}.b-d{background:#D9796B}.b-m{background:#7C8799}.b-c{background:#B7BDC8}.b-ag{background:#6A4FB3}.b-cr{background:#3F6FB5}
+.sel{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}.sel input{width:20px;height:20px;margin:0}
+.rh .pick{width:22px;height:22px;flex-shrink:0;margin:0}
+.ir{font-size:13px;line-height:1.4;border-radius:10px;padding:6px 9px}.ir.ok{background:#E9F7EE}.ir.bad{background:#FDECEC}.ir.dup{background:#F1F2F5}
+#impRes{display:flex;flex-direction:column;gap:5px;max-height:320px;overflow:auto}
 </style>
 </head>
 <body>
@@ -81,6 +91,8 @@ textarea{width:100%;min-height:64px;border-radius:12px;border:1.5px solid var(--
 <button data-t="pending" class="on">New (to check)</button>
 <button data-t="approved">Approved</button>
 <button data-t="unverified">Number not verified</button>
+<button data-t="mine">Added by me</button>
+<button data-t="agency">Agencies</button>
 <button data-t="hidden">Hidden</button>
 <button data-t="all">All</button>
 </div>
@@ -110,8 +122,42 @@ textarea{width:100%;min-height:64px;border-radius:12px;border:1.5px solid var(--
 <b id="cDoneTxt"></b><span class="cnt" style="margin:0">Send the carer the app link, so they can add their own details later.</span>
 <div class="g2"><a class="btn w" id="cDoneWa" href="#" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Send on WhatsApp</a><button class="btn o" type="button" onclick="this.parentNode.parentNode.hidden=true">Close</button></div>
 </div>
+<details class="box" id="impBox"><summary>Import carers / agencies (from Lead Finder)</summary>
+<span class="cnt" style="margin:0">Paste lines from Lead Finder, one per line: <b>Name, Service, Mobile, Area, lat, lng</b> – or choose the CSV file exported from Lead Finder.</span>
+<textarea id="impTxt" style="min-height:120px" placeholder="Sai Home Nursing Bureau, Patient Care, 9820012345, Vasai West, 19.3812, 72.8301&#10;Sunita Kamble, Elder Care, 9867001122, Nallasopara East, 19.4231, 72.8265"></textarea>
+<label class="btn sm o" style="display:inline-flex;align-items:center;align-self:flex-start">📂 Choose Lead Finder CSV<input type="file" id="impFile" accept=".csv,.txt,text/csv,text/plain" hidden></label>
+<div class="f" style="font-size:13.5px;font-weight:600;color:#3B4A66">These are</div>
+<div class="ck" id="impKind"><label><input type="radio" name="ik" value="auto" checked>Find out from the name</label><label><input type="radio" name="ik" value="agency">All agencies</label><label><input type="radio" name="ik" value="carer">All individual carers</label></div>
+<div class="ck"><label><input type="checkbox" id="impApprove" checked>Show to families now</label></div>
+<div class="g2"><button class="btn o" id="impCheck" type="button">Check list</button><button class="btn g" id="impAdd" type="button" disabled>Add 0</button></div>
+<p class="cnt" id="impMsg" style="margin:0"></p>
+<div id="impRes"></div>
+</details>
+<details class="box" id="svcBox"><summary>Change / Remove service (by mobile number)</summary>
+<div class="g2"><input id="sPhone" inputmode="numeric" maxlength="10" placeholder="Mobile number"><button class="btn o" id="sLoad" type="button">Find</button></div>
+<div id="sForm" hidden style="display:flex;flex-direction:column;gap:8px">
+<b id="sName"></b>
+<div class="ck" id="sSvc"><label><input type="checkbox" value="toddler">Toddler</label><label><input type="checkbox" value="elder">Elder</label><label><input type="checkbox" value="patient">Patient</label>
+<label><input type="checkbox" value="mother">Mother &amp; newborn</label><label><input type="checkbox" value="special">Special needs</label><label><input type="checkbox" value="physio">Physio</label></div>
+<button class="btn g" id="sSave" type="button">Save services</button></div>
+<p class="cnt" id="sMsg" style="margin:0"></p>
+</details>
+<details class="box" id="rstBox"><summary>Restore from backup</summary>
+<span class="cnt" style="margin:0">Choose a backup file made with "Download backup". Carers missing from the app are added back. Carers already in the app are not changed.</span>
+<label class="btn sm o" style="display:inline-flex;align-items:center;align-self:flex-start">📂 Choose backup CSV<input type="file" id="rstFile" accept=".csv,text/csv" hidden></label>
+<p class="cnt" id="rstMsg" style="margin:0"></p>
+</details>
 <input type="search" id="q" placeholder="Search name or mobile number">
 <div class="tools"><button class="btn o" id="reload">↻ Refresh</button><button class="btn o" id="csv">⬇ Download backup</button></div>
+<div class="box" id="bulkBox" style="gap:8px">
+<label class="sel"><input type="checkbox" id="selAll">Select all shown <span id="selN" style="color:var(--muted);font-weight:500"></span></label>
+<div class="bulk">
+<button class="b-v" data-b="ver">Mark verified</button><button class="b-rv" data-b="unver">Remove verified</button>
+<button class="b-h" data-b="hide">Hide from families</button><button class="b-s" data-b="show">Show again</button>
+<button class="b-m" data-b="msg">Mark messaged</button><button class="b-c" data-b="unmsg">Clear messaged</button>
+<button class="b-ag" data-b="agency">Mark as Agency</button><button class="b-cr" data-b="carer">Mark as carer</button>
+<button class="b-d" data-b="del" style="grid-column:1/-1">Delete</button>
+</div></div>
 <p class="cnt" id="cnt"></p>
 <div id="list" style="display:flex;flex-direction:column;gap:10px"></div>
 </section>
@@ -122,7 +168,8 @@ textarea{width:100%;min-height:64px;border-radius:12px;border:1.5px solid var(--
 var ADMIN_EMAIL='abodedigitaltech@gmail.com';
 var SVC={toddler:'Toddler',elder:'Elder',patient:'Patient',mother:'Mother & newborn',special:'Special needs',physio:'Physio'};
 var PER={'24x7':'24x7',day:'Day',hours:'Hours'},UNIT={hour:'/hour',day:'/day',month:'/month',visit:'/visit'};
-var FB=null,ALL=[],TAB='pending',CONFIRM=null;
+var FB=null,ALL=[],TAB='pending',CONFIRM=null,SEL={},BCONF=null;
+function mine(d){return d.addedBy==='admin'&&d.ownerUid==='admin';}
 function $(id){return document.getElementById(id);}
 function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function dt(t){if(!t||!t.toMillis)return '–';var d=new Date(t.toMillis());return d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'2-digit'});}
@@ -173,20 +220,22 @@ function migrate(){
     .catch(function(){$('cnt').textContent='Could not move private details. Publish the new Firebase rules (v37) first.';});
   });
 }
-function counts(){var c={pending:0,approved:0,hidden:0,unverified:0,all:ALL.length};ALL.forEach(function(d){c[d.status]=(c[d.status]||0)+1;if(!d.numberVerified&&d.status!=='hidden')c.unverified++;});return c;}
+function counts(){var c={pending:0,approved:0,hidden:0,unverified:0,mine:0,agency:0,all:ALL.length};ALL.forEach(function(d){c[d.status]=(c[d.status]||0)+1;if(!d.numberVerified&&d.status!=='hidden')c.unverified++;if(mine(d))c.mine++;if(d.kind==='agency')c.agency++;});return c;}
 function render(){
   var c=counts();
   document.querySelectorAll('#tabs button').forEach(function(b){var t=b.dataset.t;b.classList.toggle('on',t===TAB);b.textContent=b.textContent.replace(/ \(\d+\)$/,'')+' ('+(c[t]||0)+')';});
   var q=$('q').value.trim().toLowerCase();
   var list=ALL.filter(function(d){
     if(TAB==='unverified'){if(d.numberVerified||d.status==='hidden')return false;}
+    else if(TAB==='mine'){if(!mine(d))return false;}
+    else if(TAB==='agency'){if(d.kind!=='agency')return false;}
     else if(TAB!=='all'&&d.status!==TAB)return false;
     return !q||(d.name||'').toLowerCase().indexOf(q)>-1||(d.phone||'').indexOf(q)>-1;
   });
-  $('cnt').textContent=list.length+' carer'+(list.length===1?'':'s');
+  SHOWN=list;$('cnt').textContent=list.length+' carer'+(list.length===1?'':'s');
   $('list').innerHTML=list.map(function(d){
     var st={pending:['t-p','New'],approved:['t-a','Approved'],hidden:['t-h','Hidden']}[d.status]||['t-h',d.status];
-    var tags='<span class="tag '+st[0]+'">'+st[1]+'</span>'+(d.addedBy==='admin'?(d.ownerUid==='admin'?'<span class="tag t-s">Added by admin · not yet linked</span>':'<span class="tag t-r">Added by admin · linked by carer</span>'):'')+(d.numberVerified?'<span class="tag t-v">✓ Number</span>':'<span class="tag t-n">Number not verified</span>')+
+    var tags='<span class="tag '+st[0]+'">'+st[1]+'</span>'+(d.kind==='agency'?'<span class="tag t-ag">🏢 Agency</span>':'')+(d.imported?'<span class="tag t-x">Imported</span>':'')+(d.messagedAt?'<span class="tag t-m">Messaged '+ago(d.messagedAt)+'</span>':'')+(d.addedBy==='admin'?(d.ownerUid==='admin'?'<span class="tag t-s">Added by admin · not yet linked</span>':'<span class="tag t-r">Added by admin · linked by carer</span>'):'')+(d.numberVerified?'<span class="tag t-v">✓ Number</span>':'<span class="tag t-n">Number not verified</span>')+
       (d.police==='yes'?'<span class="tag t-h">Says has police certificate</span>':'')+(d.available===false?'<span class="tag t-h">Not available</span>':'');
     var info=[(d.gender||'')+(d.age?', '+d.age+' yrs':''),(d.services||[]).map(function(s){return SVC[s]||s;}).join(', ')];
     if(d.experience!=null)info.push(d.experience+' yrs experience');
@@ -203,14 +252,38 @@ function render(){
     var ap=d.status==='approved'?'<button class="btn sm o" data-a="pending" data-id="'+d.id+'">Un-approve</button>':'<button class="btn sm g" data-a="approve" data-id="'+d.id+'">✓ Approve</button>';
     var hd=d.status==='hidden'?'<button class="btn sm o" data-a="pending" data-id="'+d.id+'">Un-hide</button>':'<button class="btn sm o" data-a="hide" data-id="'+d.id+'">Hide</button>';
     var del=CONFIRM===d.id?'<button class="btn sm r" data-a="delete2" data-id="'+d.id+'">Tap again to delete</button>':'<button class="btn sm r" data-a="delete" data-id="'+d.id+'">Delete</button>';
-    return '<div class="row"><div class="rh">'+ph+'<div><b>'+esc(d.name)+'</b><span>+91 '+esc(d.phone)+'</span></div></div><div>'+tags+'</div>'+
+    return '<div class="row"><div class="rh"><input type="checkbox" class="pick" data-pick="'+d.id+'"'+(SEL[d.id]?' checked':'')+'>'+ph+'<div><b>'+esc(d.name)+'</b><span>+91 '+esc(d.phone)+'</span></div></div><div>'+tags+'</div>'+
       '<div class="info">'+info.filter(Boolean).map(esc).join('<br>')+'</div>'+
       '<div class="acts"><a class="btn sm w" style="display:inline-flex;align-items:center;text-decoration:none" href="https://wa.me/91'+esc(d.phone)+'" target="_blank" rel="noopener">WhatsApp</a>'+
       '<a class="btn sm o" style="display:inline-flex;align-items:center;text-decoration:none" href="tel:+91'+esc(d.phone)+'">Call</a>'+
       '<button class="btn sm '+(d.numberVerified?'on':'o')+'" data-a="num" data-id="'+d.id+'">'+(d.numberVerified?'✓ Number verified':'Mark number verified')+'</button>'+
       (d.addedBy==='admin'&&d.ownerUid==='admin'?'<a class="btn sm w" style="display:inline-flex;align-items:center;text-decoration:none" href="'+welcomeLink(d.name,d.phone)+'" target="_blank" rel="noopener">Send app link</a>':'')+ap+hd+del+'</div></div>';
   }).join('');
+  bulkUi();
 }
+var SHOWN=[];
+function selIds(){return Object.keys(SEL).filter(function(k){return SEL[k];});}
+function bulkUi(){var n=selIds().length;$('selN').textContent=n?'('+n+' selected)':'';
+  $('selAll').checked=SHOWN.length>0&&SHOWN.every(function(d){return SEL[d.id];});
+  document.querySelectorAll('#bulkBox button[data-b]').forEach(function(b){var base=b.dataset.lbl||(b.dataset.lbl=b.textContent);
+    b.disabled=!n;b.textContent=(b.dataset.b==='del'&&BCONF==='del'?'Tap again to delete':base)+' ('+n+')';});}
+$('list').addEventListener('change',function(e){var c=e.target.closest('input[data-pick]');if(!c)return;SEL[c.dataset.pick]=c.checked;BCONF=null;bulkUi();});
+$('selAll').addEventListener('change',function(){var on=this.checked;SHOWN.forEach(function(d){SEL[d.id]=on;});BCONF=null;render();});
+/* bulk changes, written in batches */
+function runBatch(ids,fn,done){var i=0;
+  function next(){if(i>=ids.length){done();return;}var b=FB.F.writeBatch(FB.db);ids.slice(i,i+200).forEach(function(id){fn(b,id);});i+=200;b.commit().then(next).catch(fail);}
+  next();}
+document.querySelector('#bulkBox .bulk').addEventListener('click',function(e){var b=e.target.closest('button[data-b]');if(!b)return;
+  var ids=selIds(),k=b.dataset.b;if(!ids.length)return;
+  if(k==='del'&&BCONF!=='del'){BCONF='del';bulkUi();return;}
+  BCONF=null;
+  var ch={ver:{numberVerified:true},unver:{numberVerified:false},hide:{status:'hidden'},show:{status:'approved'},msg:{messagedAt:FB.F.serverTimestamp()},unmsg:{messagedAt:FB.F.deleteField()},agency:{kind:'agency'},carer:{kind:'carer'}}[k];
+  $('cnt').textContent='Saving '+ids.length+'…';
+  runBatch(ids,function(bt,id){
+    if(k==='del'){bt.delete(FB.F.doc(FB.db,'partners',id));bt.delete(FB.F.doc(FB.db,'partnerPrivate',id));}
+    else bt.update(FB.F.doc(FB.db,'partners',id),ch);
+  },function(){SEL={};load();});
+});
 $('list').addEventListener('click',function(e){
   var b=e.target.closest('button[data-a]');if(!b)return;
   var d=ALL.filter(function(x){return x.id===b.dataset.id;})[0];if(!d)return;
@@ -315,11 +388,100 @@ $('cSave').addEventListener('click',function(){
   .catch(function(){$('cSave').disabled=false;$('cErr').textContent='Could not save. Check the Firebase rules.';});
 });
 
-$('tabs').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;TAB=b.dataset.t;CONFIRM=null;render();});
+/* ---------- import from Lead Finder ---------- */
+var IMP=[];
+function svcOf(t){t=String(t||'').toLowerCase();var r=[];
+  if(/toddler|baby ?sit|nanny|child|creche|day ?care/.test(t))r.push('toddler');
+  if(/elder|old ?age|senior|geriatric|aged/.test(t))r.push('elder');
+  if(/patient|nursing|nurse|attendant|bedside|home ?care|icu/.test(t))r.push('patient');
+  if(/mother|newborn|new born|japa|post.?pregnan|maternity|postnatal|baby massage/.test(t))r.push('mother');
+  if(/special|disab|autis|blind|wheelchair|differently/.test(t))r.push('special');
+  if(/physio|rehab/.test(t))r.push('physio');
+  return r;}
+var AG_WORDS=/bureau|agency|agencies|creche|day ?care|play ?school|kids|academy|institute|hub|services|service|nursing|centre|center|hospital|clinic|pvt|private|ltd|limited|llp|foundation|trust|home ?care|healthcare|health care|solutions|enterprises|associates|group|india|& ?co/i;
+function csvRows(text){var rows=[],row=[],f='',q=false;text=text.replace(/^﻿/,'');
+  for(var i=0;i<text.length;i++){var c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++;}else q=false;}else f+=c;}
+    else if(c==='"')q=true;else if(c===','){row.push(f);f='';}else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f='';}else f+=c;}
+  if(f!==''||row.length){row.push(f);rows.push(row);}
+  return rows.filter(function(r){return r.some(function(x){return String(x).trim();});});}
+function impParse(text){
+  var rows=csvRows(text),out=[];if(!rows.length)return out;
+  var h=rows[0].map(function(x){return String(x).trim().toLowerCase();});
+  var hasH=h.indexOf('name')>-1&&(h.indexOf('phone')>-1||h.indexOf('mobile')>-1||h.indexOf('trade')>-1);
+  var col=function(n){return h.indexOf(n);};
+  (hasH?rows.slice(1):rows).forEach(function(r,i){
+    var o;
+    if(hasH){
+      var app=col('app')>-1?String(r[col('app')]||''):'';
+      if(app&&!/let us care|^l$/i.test(app.trim()))return; // skip My Kaarigar / free-search rows
+      var ph=(col('mobile')>-1&&r[col('mobile')])||(col('phone')>-1&&r[col('phone')])||'';
+      o={name:r[col('name')],trade:[r[col('trade')],col('trade2')>-1?r[col('trade2')]:''].join(' '),phone:ph,area:col('area')>-1?r[col('area')]:'',lat:col('lat')>-1?r[col('lat')]:'',lng:col('lng')>-1?r[col('lng')]:''};
+    } else o={name:r[0],trade:r[1],phone:r[2],area:r[3],lat:r[4],lng:r[5]};
+    o.line=i+1;out.push(o);});
+  return out;}
+function impCheck(text){
+  var kind=document.querySelector('#impKind input:checked').value,seen={};
+  IMP=impParse(text).map(function(o){
+    var r={name:String(o.name||'').trim().replace(/\s+/g,' '),phone:String(o.phone||'').replace(/\D/g,'').slice(-10),services:svcOf(o.trade),area:String(o.area||'').trim(),lat:parseFloat(o.lat),lng:parseFloat(o.lng)};
+    r.kind=kind==='auto'?(AG_WORDS.test(r.name)?'agency':'carer'):kind;
+    if(r.name.length<2)r.err='No name';
+    else if(!/^[1-9]\d{9}$/.test(r.phone))r.err='No valid 10-digit number';
+    else if(!r.services.length)r.err='Service not recognised: "'+String(o.trade||'').trim()+'"';
+    else if(isNaN(r.lat)||isNaN(r.lng)||r.lat<6||r.lat>37||r.lng<68||r.lng>98)r.err='No location (lat, lng)';
+    else if(ALL.some(function(d){return d.phone===r.phone;}))r.dup='Already in the app';
+    else if(seen[r.phone])r.dup='Same number twice in this list';
+    seen[r.phone]=1;return r;});
+  var ok=IMP.filter(function(r){return !r.err&&!r.dup;});
+  $('impRes').innerHTML=IMP.map(function(r){var cls=r.err?'bad':r.dup?'dup':'ok';
+    return '<div class="ir '+cls+'"><b>'+esc(r.name||'(no name)')+'</b> · '+esc(r.phone)+' · '+(r.kind==='agency'?'🏢 Agency':'Carer')+' · '+r.services.map(function(s){return SVC[s];}).join(', ')+(r.area?' · '+esc(r.area):'')+
+      '<br>'+(r.err?'✗ '+esc(r.err):r.dup?'– '+esc(r.dup)+', skipped':'✓ Ready')+'</div>';}).join('');
+  $('impMsg').textContent=IMP.length?ok.length+' ready · '+IMP.filter(function(r){return r.dup;}).length+' already in the app · '+IMP.filter(function(r){return r.err;}).length+' with problems':'Nothing to check. Paste lines or choose a CSV file.';
+  $('impAdd').disabled=!ok.length;$('impAdd').textContent='Add '+ok.length;}
+$('impCheck').addEventListener('click',function(){impCheck($('impTxt').value);});
+$('impFile').addEventListener('change',function(e){var f=e.target.files&&e.target.files[0];if(!f)return;var rd=new FileReader();
+  rd.onload=function(){$('impTxt').value=String(rd.result).replace(/^﻿/,'');impCheck($('impTxt').value);};rd.readAsText(f);e.target.value='';});
+document.querySelectorAll('#impKind input').forEach(function(x){x.addEventListener('change',function(){if(IMP.length)impCheck($('impTxt').value);});});
+$('impAdd').addEventListener('click',function(){
+  var ok=IMP.filter(function(r){return !r.err&&!r.dup;});if(!ok.length)return;
+  var st=$('impApprove').checked?'approved':'pending';$('impAdd').disabled=true;$('impMsg').textContent='Adding '+ok.length+'…';
+  var byPhone={};ok.forEach(function(r){byPhone[r.phone]=r;});
+  runBatch(ok.map(function(r){return r.phone;}),function(bt,ph){var r=byPhone[ph];
+    var d={name:r.name,phone:ph,gender:'',services:r.services,lat:rnd(r.lat),lng:rnd(r.lng),area:r.area,available:true,status:st,numberVerified:false,policeVerified:false,
+      kind:r.kind,addedBy:'admin',ownerUid:'admin',imported:true,importedAt:FB.F.serverTimestamp(),createdAt:FB.F.serverTimestamp()};
+    bt.set(FB.F.doc(FB.db,'partners',ph),d);bt.set(FB.F.doc(FB.db,'partnerPrivate',ph),{lat:+r.lat.toFixed(5),lng:+r.lng.toFixed(5)});
+  },function(){$('impMsg').textContent='✓ Added '+ok.length+'. They are in the "Added by me" tab.';$('impRes').innerHTML='';$('impTxt').value='';IMP=[];$('impAdd').textContent='Add 0';TAB='mine';load();});
+});
+/* ---------- change / remove service by mobile ---------- */
+var SDOC=null;
+$('sLoad').addEventListener('click',function(){var ph=$('sPhone').value.replace(/\D/g,'').slice(-10);SDOC=ALL.filter(function(d){return d.phone===ph;})[0]||null;
+  $('sForm').hidden=!SDOC;$('sMsg').textContent=SDOC?'':'No carer with this number.';if(!SDOC)return;
+  $('sName').textContent=SDOC.name+(SDOC.kind==='agency'?' (Agency)':'');document.querySelectorAll('#sSvc input').forEach(function(c){c.checked=(SDOC.services||[]).indexOf(c.value)>-1;});});
+$('sSave').addEventListener('click',function(){if(!SDOC)return;var sv=[].slice.call(document.querySelectorAll('#sSvc input:checked')).map(function(c){return c.value;});
+  if(!sv.length){$('sMsg').textContent='Keep at least one service, or delete the carer instead.';return;}
+  FB.F.updateDoc(FB.F.doc(FB.db,'partners',SDOC.id),{services:sv}).then(function(){SDOC.services=sv;$('sMsg').textContent='✓ Saved: '+sv.map(function(s){return SVC[s];}).join(', ');render();}).catch(fail);});
+/* ---------- restore from backup ---------- */
+$('rstFile').addEventListener('change',function(e){var f=e.target.files&&e.target.files[0];if(!f)return;e.target.value='';var rd=new FileReader();
+  rd.onload=function(){var rows=csvRows(String(rd.result));if(rows.length<2){$('rstMsg').textContent='This file is empty.';return;}
+    var h=rows[0].map(function(x){return x.trim();}),ix=function(n){return h.indexOf(n);};if(ix('phone')<0||ix('name')<0){$('rstMsg').textContent='This is not a Let Us Care backup file.';return;}
+    var ARR=['services','skills','qual','periods','days','household','languages'],NUM=['age','experience','travelKm','lat','lng'],BOOL=['numberVerified','policeVerified','available','imported'],PRIVK=['ref1','ref2','emergency'];
+    var todo=[];rows.slice(1).forEach(function(r){var ph=String(r[ix('phone')]||'').replace(/\D/g,'').slice(-10);if(!/^\d{10}$/.test(ph)||ALL.some(function(d){return d.phone===ph;}))return;
+      var d={},pv={};h.forEach(function(k,i){var v=r[i];if(v==null||v===''||k==='createdAt'||k==='lastSeen'||k==='messagedAt')return;
+        if(ARR.indexOf(k)>-1)v=String(v).split(';').map(function(x){return x.trim();}).filter(Boolean);else if(NUM.indexOf(k)>-1)v=parseFloat(v);else if(BOOL.indexOf(k)>-1)v=v==='true';
+        if(PRIVK.indexOf(k)>-1)pv[k]=v;else d[k]=v;});
+      if(d.lat!=null){pv.lat=d.lat;pv.lng=d.lng;d.lat=rnd(d.lat);d.lng=rnd(d.lng);}
+      d.phone=ph;d.addedBy=d.addedBy||'admin';d.ownerUid='admin';d.createdAt=FB.F.serverTimestamp();todo.push([ph,d,pv]);});
+    if(!todo.length){$('rstMsg').textContent='Nothing to restore – every carer in this file is already in the app.';return;}
+    $('rstMsg').textContent='Restoring '+todo.length+'…';var m={};todo.forEach(function(t){m[t[0]]=t;});
+    runBatch(Object.keys(m),function(bt,ph){bt.set(FB.F.doc(FB.db,'partners',ph),m[ph][1]);bt.set(FB.F.doc(FB.db,'partnerPrivate',ph),m[ph][2],{merge:true});},
+      function(){$('rstMsg').textContent='✓ Restored '+todo.length+' carer'+(todo.length===1?'':'s')+'. They show as "Added by me" until they open the app again.';load();});};
+  rd.readAsText(f);});
+
+$('tabs').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;TAB=b.dataset.t;CONFIRM=null;BCONF=null;render();});
 $('q').addEventListener('input',render);
-$('reload').addEventListener('click',load);
+$('reload').addEventListener('click',function(){SEL={};load();});
 $('csv').addEventListener('click',function(){
-  var cols=['phone','name','gender','age','status','numberVerified','policeVerified','available','services','skills','qual','experience','periods','days','night','travelKm','household','rate','rateUnit','languages','area','lat','lng','police','ref1','ref2','emergency','about','createdAt','lastSeen'];
+  var cols=['phone','name','gender','age','status','numberVerified','policeVerified','available','services','skills','qual','experience','periods','days','night','travelKm','household','rate','rateUnit','languages','area','lat','lng','police','ref1','ref2','emergency','about','kind','addedBy','imported','messagedAt','createdAt','lastSeen'];
   var q=function(v){if(v&&v.toMillis)v=new Date(v.toMillis()).toISOString();if(Array.isArray(v))v=v.join('; ');v=v==null?'':String(v);return '"'+v.replace(/"/g,'""')+'"';};
   var csv='﻿'+cols.join(',')+'\n'+ALL.map(function(d){return cols.map(function(c){var pv=d.priv||{};return q((['lat','lng','ref1','ref2','emergency'].indexOf(c)>-1&&pv[c]!=null)?pv[c]:d[c]);}).join(',');}).join('\n');
   var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='letuscare-carers-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();
