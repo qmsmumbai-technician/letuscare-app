@@ -66,6 +66,7 @@ body{margin:0;background:#F7F8FA;color:var(--ink);font-family:'Mukta','Mukta Vaa
 .msg .acts button{padding:13px;border-radius:14px;border:0;background:var(--t);color:#fff;font:inherit;font-weight:700;font-size:15.5px;cursor:pointer}
 .msg .acts button.l{background:#fff;color:var(--t);border:2px solid var(--t)}
 .more{display:block;width:100%;padding:14px;border-radius:16px;border:2px solid var(--t);background:#fff;color:var(--t);font:inherit;font-weight:700;font-size:15.5px;cursor:pointer}
+.vb.ag{background:#EDE7F6;color:#4A2A8A;margin-right:4px}
 </style>
 </head>
 <body>
@@ -181,12 +182,13 @@ function card(d,i){
     if(d.police==='yes')facts.push('🪪 '+T('Police certificate: carer says yes – ask to see it'));else if(d.police==='applied')facts.push('🪪 '+T('Police certificate: applied'));
     if(d.rate)facts.push('💰 '+esc(d.rate)+(d.rateUnit?' '+T(UNIT[d.rateUnit]):''));
     var sk=(d.skills||[]).slice(0,4);
-    return '<article class="cr"><div class="hd">'+av+'<div class="nm"><b>'+esc(d.name)+'</b>'+
+    var ag=d.kind==='agency',mob=/^[6-9]\d{9}$/.test(d.phone||'');
+    return '<article class="cr"><div class="hd">'+av+'<div class="nm"><b>'+esc(d.name)+'</b>'+(ag?'<span class="vb ag">🏢 '+esc(T('Agency'))+'</span>':'')+
       (ver?'<span class="vb ok">✓ '+esc(T('Number verified'))+'</span>':'<span class="vb no">'+esc(T('Number not verified yet'))+'</span>')+
       '<span class="sn">'+esc(seen(d))+'</span></div>'+(d.km!=null?'<span class="km">'+'~'+Math.max(1,Math.round(d.km))+' km</span>':'')+'</div>'+
       (facts.length?'<div class="facts">'+facts.map(function(f){return '<span>'+f+'</span>';}).join('')+'</div>':'')+
       (sk.length?'<div class="sk">'+sk.map(function(s){return '<i>'+esc(T(s))+'</i>';}).join('')+'</div>':'')+
-      '<div class="bt"><a class="call" data-id="'+d.id+'" data-act="call">📞 '+esc(T('Call'))+'</a><a class="wa" data-id="'+d.id+'" data-act="wa">'+esc(T('WhatsApp'))+'</a></div></article>';
+      '<div class="bt"'+(mob?'':' style="grid-template-columns:1fr"')+'><a class="call" data-id="'+d.id+'" data-act="call">📞 '+esc(T('Call'))+'</a>'+(mob?'<a class="wa" data-id="'+d.id+'" data-act="wa">'+esc(T('WhatsApp'))+'</a>':'')+'</div></article>';
   }
 var AD_HEAD={toddler:'Child care products near you',elder:'Elder care products near you',patient:'Patient products near you',mother:'Mother and baby products near you',special:'Special needs products near you',physio:'Physiotherapy products near you'};
 function adHtml(i){
