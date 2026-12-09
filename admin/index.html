@@ -52,6 +52,7 @@ details.box>summary{cursor:pointer;font-weight:700;font-size:15.5px;list-style:n
 .rh .pick{width:22px;height:22px;flex-shrink:0;margin:0}
 .ir{font-size:13px;line-height:1.4;border-radius:10px;padding:6px 9px}.ir.ok{background:#E9F7EE}.ir.bad{background:#FDECEC}.ir.dup{background:#F1F2F5}
 #impRes{display:flex;flex-direction:column;gap:5px;max-height:320px;overflow:auto}
+.edf{margin-top:10px;padding:12px;border:1.5px solid #e8c9a0;background:#fffaf2;border-radius:12px}.edf .el{display:block;font-size:13px;color:#555;margin:0 0 8px}.edf .el input:not([type]){display:block;width:100%;box-sizing:border-box;margin-top:3px;padding:9px 10px;border:1px solid #ccc;border-radius:8px;font-size:15px}.edf .ck{margin-top:4px}
 </style>
 </head>
 <body>
@@ -221,6 +222,15 @@ function migrate(){
   });
 }
 function counts(){var c={pending:0,approved:0,hidden:0,unverified:0,mine:0,agency:0,all:ALL.length};ALL.forEach(function(d){c[d.status]=(c[d.status]||0)+1;if(!d.numberVerified&&d.status!=='hidden')c.unverified++;if(mine(d))c.mine++;if(d.kind==='agency')c.agency++;});return c;}
+var EDIT_ID=null;
+function editForm(d){var sv=d.services||[];
+  return '<div class="edf" id="edf"><b style="display:block;margin-bottom:6px">Edit details</b>'+
+    '<label class="el">Name shown to families<input id="eName" maxlength="60" value="'+esc(d.name||'')+'"></label>'+
+    '<label class="el">Area<input id="eArea" maxlength="60" value="'+esc(d.area||'')+'"></label>'+
+    '<div class="el">Type<div class="ck"><label><input type="radio" name="eKind" value="carer"'+(d.kind!=='agency'?' checked':'')+'>Carer</label><label><input type="radio" name="eKind" value="agency"'+(d.kind==='agency'?' checked':'')+'>🏢 Agency</label></div></div>'+
+    '<div class="el">Services<div class="ck">'+Object.keys(SVC).map(function(k){return '<label><input type="checkbox" class="eSv" value="'+k+'"'+(sv.indexOf(k)>-1?' checked':'')+'>'+SVC[k]+'</label>';}).join('')+'</div></div>'+
+    '<p id="eMsg" style="color:#b42318;font-size:13px;margin:4px 0"></p>'+
+    '<button class="btn sm g" data-a="esave" data-id="'+d.id+'">Save changes</button> <button class="btn sm o" data-a="ecancel" data-id="'+d.id+'">Cancel</button></div>';}
 function render(){
   var c=counts();
   document.querySelectorAll('#tabs button').forEach(function(b){var t=b.dataset.t;b.classList.toggle('on',t===TAB);b.textContent=b.textContent.replace(/ \(\d+\)$/,'')+' ('+(c[t]||0)+')';});
@@ -257,7 +267,8 @@ function render(){
       '<div class="acts"><a class="btn sm w" style="display:inline-flex;align-items:center;text-decoration:none" href="https://wa.me/91'+esc(d.phone)+'" target="_blank" rel="noopener">WhatsApp</a>'+
       '<a class="btn sm o" style="display:inline-flex;align-items:center;text-decoration:none" href="tel:+91'+esc(d.phone)+'">Call</a>'+
       '<button class="btn sm '+(d.numberVerified?'on':'o')+'" data-a="num" data-id="'+d.id+'">'+(d.numberVerified?'✓ Number verified':'Mark number verified')+'</button>'+
-      (d.addedBy==='admin'&&d.ownerUid==='admin'?'<a class="btn sm w" style="display:inline-flex;align-items:center;text-decoration:none" href="'+welcomeLink(d.name,d.phone)+'" target="_blank" rel="noopener">Send app link</a>':'')+ap+hd+del+'</div></div>';
+      (d.addedBy==='admin'&&d.ownerUid==='admin'?'<a class="btn sm w" style="display:inline-flex;align-items:center;text-decoration:none" href="'+welcomeLink(d.name,d.phone)+'" target="_blank" rel="noopener">Send app link</a>':'')+
+      '<button class="btn sm o" data-a="edit" data-id="'+d.id+'">✏️ Edit</button>'+ap+hd+del+'</div>'+(EDIT_ID===d.id?editForm(d):'')+'</div>';
   }).join('');
   bulkUi();
 }
@@ -288,6 +299,15 @@ $('list').addEventListener('click',function(e){
   var b=e.target.closest('button[data-a]');if(!b)return;
   var d=ALL.filter(function(x){return x.id===b.dataset.id;})[0];if(!d)return;
   var a=b.dataset.a,ch=null;
+  if(a==='edit'){EDIT_ID=EDIT_ID===d.id?null:d.id;CONFIRM=null;render();var f=$('edf');if(f){f.scrollIntoView({block:'nearest'});$('eName').focus();}return;}
+  if(a==='ecancel'){EDIT_ID=null;render();return;}
+  if(a==='esave'){var nm=$('eName').value.replace(/\s+/g,' ').trim(),ar=$('eArea').value.replace(/\s+/g,' ').trim();
+    var sv=[].slice.call(document.querySelectorAll('#edf .eSv:checked')).map(function(c){return c.value;});
+    var kd=(document.querySelector('#edf input[name=eKind]:checked')||{}).value||'carer';
+    if(nm.length<2){$('eMsg').textContent='Please type a name (at least 2 letters).';return;}
+    if(!sv.length){$('eMsg').textContent='Please tick at least one service.';return;}
+    ch={name:nm,area:ar,services:sv,kind:kd};b.disabled=true;
+    FB.F.updateDoc(FB.F.doc(FB.db,'partners',d.id),ch).then(function(){Object.keys(ch).forEach(function(k){d[k]=ch[k];});EDIT_ID=null;render();}).catch(fail);return;}
   if(a==='delete'){CONFIRM=d.id;render();return;}
   if(a==='delete2'){b.disabled=true;FB.F.deleteDoc(FB.F.doc(FB.db,'partners',d.id)).then(function(){return FB.F.deleteDoc(FB.F.doc(FB.db,'partnerPrivate',d.id)).catch(function(){});}).then(function(){ALL=ALL.filter(function(x){return x.id!==d.id;});CONFIRM=null;render();}).catch(fail);return;}
   if(a==='num')ch={numberVerified:!d.numberVerified};
