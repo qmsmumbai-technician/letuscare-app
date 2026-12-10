@@ -172,6 +172,7 @@ var PER={'24x7':'24x7',day:'Day',hours:'Hours'},UNIT={hour:'/hour',day:'/day',mo
 var FB=null,ALL=[],TAB='pending',CONFIRM=null,SEL={},BCONF=null;
 function mine(d){return d.addedBy==='admin'&&d.ownerUid==='admin';}
 function $(id){return document.getElementById(id);}
+function safeImg(p){return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(p||'')?p:'';}
 function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function dt(t){if(!t||!t.toMillis)return '–';var d=new Date(t.toMillis());return d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'2-digit'});}
 function ago(t){if(!t||!t.toMillis)return '–';var n=Math.floor((Date.now()-t.toMillis())/86400000);return n<1?'today':n===1?'yesterday':n+' days ago';}
@@ -258,7 +259,7 @@ function render(){
     if(r1||r2)info.push('Ref: '+[r1,r2].filter(Boolean).join(' · '));
     if(em)info.push('Emergency: '+em);
     info.push('Registered '+dt(d.createdAt)+' · last seen '+ago(d.lastSeen));
-    var ph=d.photo?'<img src="'+d.photo+'" alt="">':'<div class="ph">'+esc((d.name||'?').charAt(0))+'</div>';
+    var ph=safeImg(d.photo)?'<img src="'+safeImg(d.photo)+'" alt="">':'<div class="ph">'+esc((d.name||'?').charAt(0))+'</div>';
     var ap=d.status==='approved'?'<button class="btn sm o" data-a="pending" data-id="'+d.id+'">Un-approve</button>':'<button class="btn sm g" data-a="approve" data-id="'+d.id+'">✓ Approve</button>';
     var hd=d.status==='hidden'?'<button class="btn sm o" data-a="pending" data-id="'+d.id+'">Un-hide</button>':'<button class="btn sm o" data-a="hide" data-id="'+d.id+'">Hide</button>';
     var del=CONFIRM===d.id?'<button class="btn sm r" data-a="delete2" data-id="'+d.id+'">Tap again to delete</button>':'<button class="btn sm r" data-a="delete" data-id="'+d.id+'">Delete</button>';
@@ -333,7 +334,7 @@ $('sw').addEventListener('click',function(e){var b=e.target.closest('button');if
 $('aPhoto').addEventListener('change',function(e){var f=e.target.files&&e.target.files[0];if(!f)return;var img=new Image(),url=URL.createObjectURL(f);
   img.onload=function(){var s=320,c=document.createElement('canvas');c.width=s;c.height=s;var m=Math.min(img.width,img.height);
     var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,s,s);g.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,s,s);
-    APHOTO=c.toDataURL('image/jpeg',0.75);$('aPv').innerHTML='<img src="'+APHOTO+'">';URL.revokeObjectURL(url);};img.src=url;});
+    APHOTO=c.toDataURL('image/jpeg',0.75);$('aPv').innerHTML='<img src="'+safeImg(APHOTO)+'">';URL.revokeObjectURL(url);};img.src=url;});
 function adStatus(a){var t=today();if(!a.active)return['t-x','Stopped'];if(a.end<t)return['t-x','Expired'];if(a.start>t)return['t-s','Starts '+a.start];
   var left=Math.round((new Date(a.end)-new Date(t))/86400000);return['t-r','Running · '+left+' day'+(left===1?'':'s')+' left'];}
 function loadAds(){$('aCnt').textContent='Loading…';
@@ -342,14 +343,14 @@ function loadAds(){$('aCnt').textContent='Loading…';
 function renderAds(){var run=ADS.filter(function(a){return adStatus(a)[1].indexOf('Running')===0;}).length;
   $('aCnt').textContent=ADS.length+' ad'+(ADS.length===1?'':'s')+' · '+run+' running now';
   $('adList').innerHTML=ADS.map(function(a){var st=adStatus(a);
-    return '<div class="row"><div class="rh">'+(a.photo?'<img src="'+a.photo+'" alt="" style="border-radius:12px">':'<div class="ph">AD</div>')+'<div><b>'+esc(a.supplier)+'</b><span>+91 '+esc(a.phone)+'</span></div></div>'+
+    return '<div class="row"><div class="rh">'+(a.photo?'<img src="'+safeImg(a.photo)+'" alt="" style="border-radius:12px">':'<div class="ph">AD</div>')+'<div><b>'+esc(a.supplier)+'</b><span>+91 '+esc(a.phone)+'</span></div></div>'+
       '<div><span class="tag '+st[0]+'">'+st[1]+'</span></div><div class="info">'+esc(a.text)+'<br>Shown in: '+(a.services||[]).map(function(x){return SVCN[x]||x;}).join(', ')+'<br>'+esc(a.start)+' to '+esc(a.end)+'</div>'+
       '<div class="acts"><button class="btn sm o" data-ad="edit" data-id="'+a.id+'">Edit / extend</button>'+
       (a.active?'<button class="btn sm o" data-ad="stop" data-id="'+a.id+'">Stop</button>':'<button class="btn sm g" data-ad="start" data-id="'+a.id+'">Restart</button>')+
       (CONFIRM===a.id?'<button class="btn sm r" data-ad="del2" data-id="'+a.id+'">Tap again to delete</button>':'<button class="btn sm r" data-ad="del" data-id="'+a.id+'">Delete</button>')+'</div></div>';}).join('');}
 $('adList').addEventListener('click',function(e){var b=e.target.closest('button[data-ad]');if(!b)return;var a=ADS.filter(function(x){return x.id===b.dataset.id;})[0];if(!a)return;var k=b.dataset.ad;
   if(k==='edit'){EDIT_AD=a.id;APHOTO=a.photo||'';$('aSup').value=a.supplier;$('aText').value=a.text;$('aPhone').value=a.phone;$('aStart').value=a.start;$('aEnd').value=a.end;
-    $('aPv').innerHTML=APHOTO?'<img src="'+APHOTO+'">':'Photo';document.querySelectorAll('#aSvc input').forEach(function(c){c.checked=(a.services||[]).indexOf(c.value)>-1;});
+    $('aPv').innerHTML=APHOTO?'<img src="'+safeImg(APHOTO)+'">':'Photo';document.querySelectorAll('#aSvc input').forEach(function(c){c.checked=(a.services||[]).indexOf(c.value)>-1;});
     $('adFormTitle').textContent='Edit supplier ad';$('aSave').textContent='Save changes';$('aCancel').hidden=false;window.scrollTo({top:0,behavior:'smooth'});return;}
   if(k==='del'){CONFIRM=a.id;renderAds();return;}
   if(k==='del2'){FB.F.deleteDoc(FB.F.doc(FB.db,'ads',a.id)).then(function(){CONFIRM=null;ADS=ADS.filter(function(x){return x.id!==a.id;});renderAds();}).catch(function(){$('aCnt').textContent='Could not delete.';});return;}
