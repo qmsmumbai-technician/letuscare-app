@@ -115,6 +115,7 @@ var AREA=3; /* every visit starts at the smallest area, 3 km; the family widens 
 try{localStorage.removeItem('luc_area');}catch(e){}
 function $(id){return document.getElementById(id);}
 function T(x){return LUC.T(x);}
+function safeImg(p){return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(p||'')?p:'';}
 function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 var key=(new URLSearchParams(location.search).get('svc')||'').toLowerCase();if(!SVC[key])key='elder';
 var S=SVC[key],ALL=[],HERE=null,F={},ADS=[];
@@ -178,10 +179,10 @@ $('area').addEventListener('change',function(){setArea(+this.value);});
 var COLS=['#E9A47A','#7FA6E3','#E58FB2','#7DC49A','#B79AE0','#E3B65C'];
 function card(d,i){
     var ver=!!d.numberVerified;
-    var av=d.photo?'<img class="av" src="'+d.photo+'" alt="">':'<div class="av" style="background:'+COLS[i%COLS.length]+'">'+esc((d.name||'?').charAt(0).toUpperCase())+'</div>';
+    var av=safeImg(d.photo)?'<img class="av" src="'+safeImg(d.photo)+'" alt="">':'<div class="av" style="background:'+COLS[i%COLS.length]+'">'+esc((d.name||'?').charAt(0).toUpperCase())+'</div>';
     var facts=[];
     if(d.experience!=null)facts.push('🧰 '+d.experience+' '+T('years experience'));
-    if((d.languages||[]).length)facts.push('🗣 '+d.languages.map(T).join(', '));
+    if((d.languages||[]).length)facts.push('🗣 '+esc(d.languages.map(T).join(', ')));
     if(d.police==='yes')facts.push('🪪 '+T('Police certificate: carer says yes – ask to see it'));else if(d.police==='applied')facts.push('🪪 '+T('Police certificate: applied'));
     if(d.rate)facts.push('💰 '+esc(d.rate)+(d.rateUnit?' '+T(UNIT[d.rateUnit]):''));
     var sk=(d.skills||[]).slice(0,4);
@@ -197,7 +198,7 @@ var AD_HEAD={toddler:'Child care products near you',elder:'Elder care products n
 function adHtml(i){
   var a=ADS[i];if(!a)return '';
   return '<article class="ad"><div class="hdA"><span>🛒 '+esc(T(AD_HEAD[key]))+'</span><i>'+esc(T('Ads'))+'</i></div>'+
-    '<div class="row">'+(a.photo?'<img src="'+a.photo+'" alt="">':'')+'<div><b>'+esc(a.supplier)+'</b><p>'+esc(a.text)+'</p></div></div>'+
+    '<div class="row">'+(safeImg(a.photo)?'<img src="'+safeImg(a.photo)+'" alt="">':'')+'<div><b>'+esc(a.supplier)+'</b><p>'+esc(a.text)+'</p></div></div>'+
     '<div class="btA"><a data-ad="'+i+'" data-act="call">📞 '+esc(T('Call shop'))+'</a><a class="w" data-ad="'+i+'" data-act="wa">'+esc(T('WhatsApp shop'))+'</a></div>'+
     '<small>'+esc(T('Advertisement'))+' · '+esc(T('Let Us Care does not sell or check these products.'))+'</small></article>';
 }
